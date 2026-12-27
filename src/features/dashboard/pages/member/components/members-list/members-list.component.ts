@@ -20,6 +20,7 @@ interface Member {
     state_of_practice?: string;
     registration_date?: string;
     address?: string;
+    current_financial_status?: string | null;
 }
 
 @Component({
@@ -119,6 +120,7 @@ export class MembersListComponent implements OnInit, OnChanges {
             state_of_practice: [''],
             registration_date: [''],
             address: [''],
+            current_financial_status: [null, Validators.min(0)],
             status: ['']
         });
 
@@ -218,7 +220,8 @@ export class MembersListComponent implements OnInit, OnChanges {
                         gender: user.gender || '',
                         state_of_practice: user.state_of_practice || '',
                         registration_date: user.registration_date ? user.registration_date.split('T')[0] : '',
-                        address: user.address || ''
+                        address: user.address || '',
+                        current_financial_status: user.current_financial_status
                     }));
                     this.totalCount = response.data?.pagination?.total || this.members.length;
                 } else if (response.data && Array.isArray(response.data)) {
@@ -233,7 +236,8 @@ export class MembersListComponent implements OnInit, OnChanges {
                         gender: user.gender || '',
                         state_of_practice: user.state_of_practice || '',
                         registration_date: user.registration_date ? user.registration_date.split('T')[0] : '',
-                        address: user.address || ''
+                        address: user.address || '',
+                        current_financial_status: user.current_financial_status
                     }));
                     this.totalCount = response.meta?.total || this.members.length;
                 }
@@ -537,6 +541,8 @@ export class MembersListComponent implements OnInit, OnChanges {
             state_of_practice: member.state_of_practice || '',
             registration_date: member.registration_date || '',
             address: member.address || '',
+            // Some old accounts hold text here instead of an amount: leave those blank
+            current_financial_status: isNaN(Number(member.current_financial_status)) ? null : Number(member.current_financial_status),
             status: member.status
         });
         // Update gender visibility based on role
@@ -573,6 +579,10 @@ export class MembersListComponent implements OnInit, OnChanges {
         };
         if (fv.registration_date) updates.registration_date = fv.registration_date;
         if (fv.gender)            updates.gender = fv.gender;
+        // Only when edited: a payment may have changed it since this list was loaded
+        if (this.editForm.controls['current_financial_status'].dirty) {
+            updates.current_financial_status = String(this.editForm.value.current_financial_status ?? 0);
+        }
 
         this.authService.updateUser(this.selectedMember.id, updates).subscribe({
             next: () => {

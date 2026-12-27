@@ -675,6 +675,22 @@
         </select>
       </div>
 
+      <!-- Outstanding Balance -->
+      <div>
+        <label for="edit-balance" class="block text-sm font-medium text-gray-900 mb-2">
+          Outstanding Balance (₦)
+        </label>
+        <input
+          id="edit-balance"
+          type="number"
+          min="0"
+          step="any"
+          formControlName="current_financial_status"
+          class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#1a5632] transition-colors"
+        />
+        <p class="text-sm text-gray-500 mt-1">0 means nothing is owed.</p>
+      </div>
+
       <!-- Status -->
       <div>
         <label class="block text-sm font-medium text-gray-900 mb-2">

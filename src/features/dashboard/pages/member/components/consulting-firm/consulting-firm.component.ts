@@ -16,6 +16,7 @@ interface ConsultingFirm {
     phone: string;
     address: string;
     membership_number?: string;
+    current_financial_status?: string | null;
     state_of_practice?: string;
     status: 'Active' | 'Inactive';
     role?: string;
@@ -105,6 +106,7 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
             address: ['', Validators.required],
             membership_number: ['', [Validators.required, Validators.minLength(3)]],
             state_of_practice: [''],
+            current_financial_status: [null, Validators.min(0)],
             status: ['Active', Validators.required]
         });
 
@@ -168,7 +170,8 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
                         membership_number: user.membership_number || '',
                         state_of_practice: user.state_of_practice || '',
                         status: user.status === 'active' ? 'Active' : 'Inactive',
-                        role: user.role
+                        role: user.role,
+                        current_financial_status: user.current_financial_status
                     }));
                     this.totalCount = response.data?.pagination?.total || this.firms.length;
                 } else if (response.data && Array.isArray(response.data)) {
@@ -180,7 +183,8 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
                         phone: user.phone_number || user.mobile || '',
                         address: user.address || '',
                         status: user.status === 'active' || user.status === 'Active' ? 'Active' : 'Inactive',
-                        role: user.role
+                        role: user.role,
+                        current_financial_status: user.current_financial_status
                     }));
                     this.totalCount = response.meta?.total || this.firms.length;
                 } else if (response.users && Array.isArray(response.users)) {
@@ -192,7 +196,8 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
                         phone: user.phone_number || user.mobile || '',
                         address: user.address || '',
                         status: user.status === 'active' || user.status === 'Active' ? 'Active' : 'Inactive',
-                        role: user.role
+                        role: user.role,
+                        current_financial_status: user.current_financial_status
                     }));
                     this.totalCount = response.meta?.total || this.firms.length;
                 }
@@ -406,6 +411,8 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
             address: firm.address,
             membership_number: firm.membership_number || '',
             state_of_practice: firm.state_of_practice || '',
+            // Some old accounts hold text here instead of an amount: leave those blank
+            current_financial_status: isNaN(Number(firm.current_financial_status)) ? null : Number(firm.current_financial_status),
             status: firm.status
         });
         this.showEditModal = true;
@@ -431,6 +438,10 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
         };
         if (this.editForm.value.state_of_practice) {
             payload.state_of_practice = this.editForm.value.state_of_practice;
+        }
+        // Only when edited: a payment may have changed it since this list was loaded
+        if (this.editForm.controls['current_financial_status'].dirty) {
+            payload.current_financial_status = String(this.editForm.value.current_financial_status ?? 0);
         }
 
         this.authService.updateUser(this.selectedFirm.id, payload).subscribe({
