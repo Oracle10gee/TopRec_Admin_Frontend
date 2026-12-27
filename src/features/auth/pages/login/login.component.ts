@@ -161,8 +161,7 @@ export class LoginComponent implements OnInit, OnDestroy {
                             this.showExistingUserModal = true;
                         } else {
                             // Normal login flow
-                            const route = user?.role === 'Superadmin' ? '/dashboard/member' : '/dashboard/home';
-                            this.router.navigate([route]);
+                            this.router.navigate([this.authService.getStartRoute()]);
                         }
                     },
                     error: (error) => {
@@ -218,8 +217,7 @@ export class LoginComponent implements OnInit, OnDestroy {
                         this.notificationService.success('Profile updated successfully!');
 
                         // Route to dashboard
-                        const route = this.existingUser?.role === 'Superadmin' ? '/dashboard/member' : '/dashboard/home';
-                        this.router.navigate([route]);
+                        this.router.navigate([this.authService.getStartRoute()]);
                     },
                     error: (error) => {
                         this.isUpdating = false;

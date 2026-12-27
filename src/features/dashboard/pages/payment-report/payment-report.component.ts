@@ -44,6 +44,7 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
     payments: PaymentReportItem[] = [];
     isLoading = false;
     searchTerm = '';
+    canExport = false;
 
     // Pagination
     currentPage = 1;
@@ -79,6 +80,7 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
     ) {}
 
     ngOnInit(): void {
+        this.canExport = this.authService.can('payments.export');
         this.filterForm = this.fb.group({
             payer_name: [''],
             start_date: [''],
@@ -214,9 +216,14 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
      * Load available payment types for the filter dropdown
      */
     private loadPaymentTypes(): void {
-        this.authService.getPaymentTypes().subscribe({
+        // The full list is limited to roles that manage payment types
+        const request = this.authService.can('payments.types.manage')
+            ? this.authService.getPaymentTypes()
+            : this.apiService.get<any>('/payments/types');
+
+        request.subscribe({
             next: (res) => {
-                this.paymentTypes = res?.data?.paymentTypes || res?.data || [];
+                this.paymentTypes = res?.data?.paymentTypes || res?.data?.types || res?.data || [];
             },
             error: (err) => {
                 console.error('Failed to load payment types:', err);

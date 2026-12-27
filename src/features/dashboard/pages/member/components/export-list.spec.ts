@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
+import { Permission, roleHasPermission } from '../../../../../core/models/permission.model';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { UserExportService } from '../../../../../core/services/user-export.service';
@@ -29,8 +30,8 @@ cases.forEach(({ role, component }) => {
                     { provide: UserExportService, useValue: exporter },
                     { provide: NotificationService, useValue: notify },
                     { provide: AuthService, useValue: {
-                        getCurrentUserRole: () => userRole,
-                        getUsers: () => of({ data: { users: [] } }),
+                        can: (permission: Permission) => roleHasPermission(userRole, permission),
+                        getUsers: () => of({ data: { users: [{ id: 'u1', full_name: 'Ada Obi', role }] } }),
                         getStates: () => of({ data: { states: [] } }),
                     } },
                 ],
@@ -63,8 +64,18 @@ cases.forEach(({ role, component }) => {
             expect(button()!.disabled).toBeFalse();
         });
 
-        it('hides the button from other roles', () => {
-            expect(render('Admin').button()).toBeUndefined();
+        it('is view only for Admin', () => {
+            const { fixture, button } = render('Admin');
+            const titles = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('td button')).map(b => b.title);
+            expect(button()).toBeUndefined();
+            expect(titles).toEqual(['View']);
+        });
+
+        it('gives Executive Admin the same actions as Superadmin', () => {
+            const { fixture, button } = render('Executive Admin');
+            const titles = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('td button')).map(b => b.title);
+            expect(button()).toBeDefined();
+            expect(titles).toEqual(['View', 'Edit', 'Delete']);
         });
     });
 });

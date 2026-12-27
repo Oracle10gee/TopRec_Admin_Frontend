@@ -15,6 +15,7 @@ import {
     User,
 } from '../models/auth.model';
 import { ApiResponse } from '../models/api.model';
+import { Permission, STAFF_ROLES, roleHasPermission } from '../models/permission.model';
 
 @Injectable({
     providedIn: 'root'
@@ -418,6 +419,45 @@ export class AuthService {
      */
     hasRole(role: string): boolean {
         return this.getCurrentUserRole() === role;
+    }
+
+    /**
+     * Check if the current user's role grants a permission
+     */
+    can(permission: Permission): boolean {
+        return roleHasPermission(this.getCurrentUserRole(), permission);
+    }
+
+    /**
+     * Superadmin, Executive Admin and Admin, as opposed to members and firms
+     */
+    isStaff(): boolean {
+        return STAFF_ROLES.includes(this.getCurrentUserRole());
+    }
+
+    /**
+     * First page to show the current user
+     */
+    getStartRoute(): string {
+        return this.isStaff() ? '/dashboard/member' : '/dashboard/home';
+    }
+
+    /**
+     * Get all roles with the number of users in each
+     */
+    getRoles(): Observable<any> {
+        return this.apiService.get<any>('/settings/roles').pipe(
+            catchError((error) => this.handleAuthError(error))
+        );
+    }
+
+    /**
+     * Change another user's role
+     */
+    assignRole(userId: string, role: string): Observable<any> {
+        return this.apiService.patch(`/auth/users/${userId}/role`, { role }).pipe(
+            catchError((error) => this.handleAuthError(error))
+        );
     }
 
     /**

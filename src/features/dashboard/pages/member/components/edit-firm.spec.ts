@@ -32,7 +32,7 @@ cases.forEach(({ name, component }) => {
         };
 
         beforeEach(() => {
-            auth = jasmine.createSpyObj('AuthService', ['getUsers', 'getStates', 'updateUser', 'getCurrentUserRole']);
+            auth = jasmine.createSpyObj('AuthService', ['getUsers', 'getStates', 'updateUser', 'can']);
             notify = jasmine.createSpyObj('NotificationService', ['success', 'error']);
             auth.getStates.and.returnValue(of({ data: { states: [{ id: 'state-1', name: 'Lagos' }, { id: 'state-2', name: 'Kano' }] } }));
             auth.updateUser.and.returnValue(of({}));

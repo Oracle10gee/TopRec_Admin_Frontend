@@ -120,22 +120,15 @@ export class SidebarComponent implements OnInit {
             }
         ];
 
-        // Filter menu items based on user role
-        const userRole = this.authService.getCurrentUserRole();
+        // Staff see only the pages their role allows; members and firms see the rest
+        const isStaff = this.authService.isStaff();
         this.menuItems = allMenuItems.filter(item => {
-            // Hide 'Member' item for 'Member', 'Consulting Firm', and 'Practice Firm' roles
-            if ((userRole === 'Member' || userRole === 'Consulting Firm' || userRole === 'Practice Firm') && item.id === 'member') {
-                return false;
+            switch (item.id) {
+                case 'member': return this.authService.can('members.read');
+                case 'payment-report': return this.authService.can('payments.report.read');
+                case 'settings': return true;
+                default: return !isStaff;
             }
-            // Hide 'Home', 'Payments' items and 'Profile', 'License' for 'Superadmin' role
-            if (userRole === 'Superadmin' && (item.id === 'home' || item.id === 'payments' || item.id === 'profile' || item.id === 'license')) {
-                return false;
-            }
-            // Hide 'Payment Report' for non-Superadmin roles
-            if (userRole !== 'Superadmin' && item.id === 'payment-report') {
-                return false;
-            }
-            return true;
         });
     }
 
@@ -173,8 +166,7 @@ export class SidebarComponent implements OnInit {
 
     private loadPendingPaymentCount(): void {
         // Only load for roles that can see the Payments menu
-        const userRole = this.authService.getCurrentUserRole();
-        if (userRole === 'Superadmin') return;
+        if (this.authService.isStaff()) return;
 
         this.apiService.get<any>('/payments/history?page=1&limit=1&status=pending').subscribe({
             next: (response: any) => {

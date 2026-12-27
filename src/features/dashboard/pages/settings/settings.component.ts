@@ -4,14 +4,15 @@ import { SecuritySettingsComponent } from './components/security-settings/securi
 import { NotificationSettingsComponent } from './components/notification-settings/notification-settings.component';
 import { UsersSettingsComponent } from './components/users-settings/users-settings.component';
 import { PaymentSettingsComponent } from './components/payment-settings/payment-settings.component';
+import { RolesSettingsComponent } from './components/roles-settings/roles-settings.component';
 import { AuthService } from '../../../../core/services/auth.service';
 
-type SettingsTab = 'security' | 'notifications' | 'users' | 'payments' | 'account';
+type SettingsTab = 'security' | 'notifications' | 'users' | 'payments' | 'roles' | 'account';
 
 @Component({
     standalone: true,
     selector: 'app-dashboard-settings',
-    imports: [CommonModule, SecuritySettingsComponent, NotificationSettingsComponent, UsersSettingsComponent, PaymentSettingsComponent],
+    imports: [CommonModule, SecuritySettingsComponent, NotificationSettingsComponent, UsersSettingsComponent, PaymentSettingsComponent, RolesSettingsComponent],
     templateUrl: './settings.component.html',
     styleUrls: ['./settings.component.scss']
 })
@@ -34,19 +35,9 @@ export class DashboardSettingsComponent implements OnInit {
      * Initialize tabs based on user role
      */
     private initializeAvailableTabs(): void {
-        const userRole = this.authService.getCurrentUserRole();
-
-        if (userRole === 'Member' || userRole === 'Consulting Firm' || userRole === 'Practice Firm') {
-            // Members, Consulting Firms, and Practice Firms only see Security Settings and Notifications tabs
-            this.availableTabs = ['security', 'notifications'];
-        } else if (userRole === 'Superadmin') {
-            // Superadmin sees Security, Notifications and Payments only.
-            // 'users' and 'account' are redundant — managed via Members Directory.
-            this.availableTabs = ['security', 'notifications', 'payments'];
-        } else {
-            // Other roles see: Security, Notifications, Users
-            this.availableTabs = ['security', 'notifications', 'users', 'account'];
-        }
+        this.availableTabs = ['security', 'notifications'];
+        if (this.authService.can('payments.types.manage')) this.availableTabs.push('payments');
+        if (this.authService.can('roles.assign')) this.availableTabs.push('roles');
     }
 
     /**

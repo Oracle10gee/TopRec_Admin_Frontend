@@ -34,7 +34,7 @@ export class DashboardMemberComponent implements OnInit {
     };
 
     isLoadingCounts = false;
-    isSuperadmin = false;
+    canExport = false;
     isExporting = false;
 
     constructor(
@@ -45,7 +45,7 @@ export class DashboardMemberComponent implements OnInit {
     ) { }
 
     ngOnInit(): void {
-        this.isSuperadmin = this.authService.getCurrentUserRole() === 'Superadmin';
+        this.canExport = this.authService.can('members.export');
         this.initializeForm();
         this.loadMemberStats();
     }

@@ -203,7 +203,7 @@
       </button>
       -->
 
-      <!-- Payment Settings Tab (Superadmin Only) -->
+      <!-- Payment Settings Tab (Superadmin and Executive Admin) -->
       <button
         *ngIf="isTabVisible('payments')"
         (click)="setActiveTab('payments')"
@@ -240,6 +240,45 @@
           </svg>
         </div>
         <span>Payments</span>
+      </button>
+
+      <!-- Roles Tab (Superadmin and Executive Admin) -->
+      <button
+        *ngIf="isTabVisible('roles')"
+        (click)="setActiveTab('roles')"
+        [ngClass]="
+          activeTab === 'roles'
+            ? 'bg-white text-[#1a5632] shadow-sm'
+            : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
+        "
+        class="group flex-1 px-6 py-3.5 font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
+      >
+        <div
+          [ngClass]="
+            activeTab === 'roles'
+              ? 'bg-green-100'
+              : 'bg-gray-100 group-hover:bg-gray-200'
+          "
+          class="w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200"
+        >
+          <svg
+            class="w-5 h-5"
+            [ngClass]="
+              activeTab === 'roles' ? 'text-green-600' : 'text-gray-600'
+            "
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+            />
+          </svg>
+        </div>
+        <span>Roles</span>
       </button>
 
       <!-- Account Settings Tab — commented out for Superadmin (redundant) -->
@@ -308,6 +347,8 @@
     <app-payment-settings
       *ngIf="activeTab === 'payments'"
     ></app-payment-settings>
+
+    <app-roles-settings *ngIf="activeTab === 'roles'"></app-roles-settings>
 
     <!-- Account Settings Placeholder — commented out for Superadmin -->
     <!--

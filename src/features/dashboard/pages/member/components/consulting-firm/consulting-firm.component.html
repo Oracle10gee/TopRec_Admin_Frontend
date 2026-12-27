@@ -13,7 +13,7 @@
 
       <!-- Export CSV -->
       <button
-        *ngIf="isSuperadmin"
+        *ngIf="canExport"
         (click)="exportFirms()"
         [disabled]="isExporting"
         class="px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:border-[#1a5632] hover:text-[#1a5632] transition-colors flex items-center gap-2 disabled:opacity-50"
@@ -200,6 +200,7 @@
               </button>
 
               <button
+                *ngIf="canManage"
                 (click)="editFirm(firm)"
                 class="p-1.5 text-gray-400 hover:text-gray-600 transition-colors"
                 title="Edit"
@@ -220,6 +221,7 @@
               </button>
 
               <button
+                *ngIf="canManage"
                 (click)="deleteFirm(firm)"
                 class="p-1.5 text-gray-400 hover:text-red-600 transition-colors"
                 title="Delete"
@@ -530,6 +532,7 @@
         Close
       </button>
       <button
+        *ngIf="canManage"
         (click)="editFirm(selectedFirm!)"
         class="px-4 py-2 bg-[#1a5632] text-white font-medium hover:bg-[#2a7642] rounded-lg transition-colors"
       >

@@ -50,8 +50,9 @@ export class MembersListComponent implements OnInit, OnChanges {
     // Edit modal role tracking (for conditional gender field)
     selectedEditRole = '';
 
-    // Add Member modal (Superadmin only)
-    isSuperadmin = false;
+    // Add Member modal (Superadmin and Executive Admin)
+    canManage = false;
+    canExport = false;
     showAddModal = false;
     isAddSubmitting = false;
     selectedAddRole = '';
@@ -83,7 +84,8 @@ export class MembersListComponent implements OnInit, OnChanges {
     ) { }
 
     ngOnInit(): void {
-        this.isSuperadmin = this.authService.getCurrentUserRole() === 'Superadmin';
+        this.canManage = this.authService.can('members.write');
+        this.canExport = this.authService.can('members.export');
         this.initializeForm();
         this.loadMembers();
         this.loadStates();
@@ -332,7 +334,7 @@ export class MembersListComponent implements OnInit, OnChanges {
         this.closeFilter();
     }
 
-    // ── Add Member (Superadmin only) ──────────────────────────────────────────
+    // ── Add Member (Superadmin and Executive Admin) ──────────────────────────────────────────
 
     isAddGenderVisible(): boolean {
         return this.selectedAddRole === 'Member';

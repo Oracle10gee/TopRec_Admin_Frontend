@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
+import { memberOnly, requirePermission } from '../../core/guards/permission.guard';
 import { DashboardComponent } from './dashboard.component';
 import { DashboardHomeComponent } from './pages/home/home.component';
 import { DashboardProfileComponent } from './pages/profile/profile.component';
@@ -16,6 +17,7 @@ const routes: Routes = [
         children: [
             {
                 path: 'home',
+                canActivate: [memberOnly],
                 component: DashboardHomeComponent
             },
             {
@@ -24,18 +26,22 @@ const routes: Routes = [
             },
             {
                 path: 'license',
+                canActivate: [memberOnly],
                 component: DashboardLicenseComponent
             },
             {
                 path: 'member',
+                canActivate: [requirePermission('members.read')],
                 component: DashboardMemberComponent
             },
             {
                 path: 'payments',
+                canActivate: [memberOnly],
                 component: DashboardPaymentsComponent
             },
             {
                 path: 'payment-report',
+                canActivate: [requirePermission('payments.report.read')],
                 component: PaymentReportComponent
             },
             {

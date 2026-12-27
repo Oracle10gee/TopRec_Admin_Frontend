@@ -46,7 +46,8 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
     isSubmitting = false;
 
     // Export
-    isSuperadmin = false;
+    canManage = false;
+    canExport = false;
     isExporting = false;
 
     // Filter panel
@@ -71,7 +72,8 @@ export class ConsultingFirmComponent implements OnInit, OnChanges {
     ) { }
 
     ngOnInit(): void {
-        this.isSuperadmin = this.authService.getCurrentUserRole() === 'Superadmin';
+        this.canManage = this.authService.can('members.write');
+        this.canExport = this.authService.can('members.export');
         this.initializeForm();
         this.loadFirms();
         this.loadStates();
