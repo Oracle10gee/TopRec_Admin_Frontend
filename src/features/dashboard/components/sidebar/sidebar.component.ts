@@ -51,6 +51,8 @@ export class SidebarComponent implements OnInit {
 
         reports: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" fill="none" stroke="currentColor"/>`,
 
+        activity: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" fill="none" stroke="currentColor"/>`,
+
         member: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.856-1.487M15 6a3 3 0 11-6 0 3 3 0 016 0zM15 16a6 6 0 11-12 0 6 6 0 0112 0z" fill="none" stroke="currentColor"/>`
     };
 
@@ -113,6 +115,12 @@ export class SidebarComponent implements OnInit {
                 route: '/dashboard/payment-report'
             },
             {
+                id: 'activity-log',
+                label: 'Activity Log',
+                icon: this.sanitizer.bypassSecurityTrustHtml(this.icons.activity),
+                route: '/dashboard/activity-log'
+            },
+            {
                 id: 'settings',
                 label: 'Settings',
                 icon: this.sanitizer.bypassSecurityTrustHtml(this.icons.settings),
@@ -126,6 +134,7 @@ export class SidebarComponent implements OnInit {
             switch (item.id) {
                 case 'member': return this.authService.can('members.read');
                 case 'payment-report': return this.authService.can('payments.report.read');
+                case 'activity-log': return this.authService.can('activity.read');
                 case 'settings': return true;
                 default: return !isStaff;
             }
