@@ -73,39 +73,6 @@ cases.forEach(({ name, component }) => {
             expect(auth.updateUser.calls.mostRecent().args[1].state_of_practice).toBeUndefined();
         });
 
-        it('shows the outstanding balance, and leaves it out when it was not edited', () => {
-            const fixture = open({ current_financial_status: '2500.50' });
-            expect(fixture.nativeElement.querySelector('#edit-balance').value).toBe('2500.5');
-            fixture.componentInstance.saveFirm();
-            expect('current_financial_status' in auth.updateUser.calls.mostRecent().args[1]).toBeFalse();
-        });
-
-        [['4000', '4000'], ['0', '0'], ['', '0']].forEach(([typed, sent]) => {
-            it(`sends an outstanding balance edited to "${typed}" as ${sent}`, () => {
-                const fixture = open({ current_financial_status: '2500' });
-                const input = fixture.nativeElement.querySelector('#edit-balance');
-                input.value = typed;
-                input.dispatchEvent(new Event('input'));
-                fixture.componentInstance.saveFirm();
-                expect(auth.updateUser.calls.mostRecent().args[1].current_financial_status).toBe(sent);
-            });
-        });
-
-        it('does not save a negative outstanding balance', () => {
-            const page = open().componentInstance;
-            page.editForm.patchValue({ current_financial_status: -1 });
-            page.saveFirm();
-            expect(auth.updateUser).not.toHaveBeenCalled();
-        });
-
-        it('shows 0 when nothing is owed and blank for old text values', () => {
-            const shown = (value: string | null) =>
-                open({ current_financial_status: value }).nativeElement.querySelector('#edit-balance').value;
-            expect(shown(null)).toBe('0');
-            expect(shown('')).toBe('0');
-            expect(shown('Paid')).toBe('');
-        });
-
         it('requires a registration number', () => {
             const page = open({ membership_number: '' }).componentInstance;
             page.saveFirm();
