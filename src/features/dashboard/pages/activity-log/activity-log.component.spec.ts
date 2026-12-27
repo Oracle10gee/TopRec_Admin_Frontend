@@ -81,10 +81,10 @@ describe('ActivityLogComponent', () => {
         expect(answer()['page']).toBe('2');
 
         const type = page.activityTypes.findIndex(({ label }) => label === 'Role changes');
-        page.filters.setValue({ type, from: '2026-12-01', to: '2026-12-01', onlyErrors: true });
+        page.filters.setValue({ type, from: '2026-12-01', to: '2026-12-01', onlyChanges: true, onlyErrors: true });
         tick(300);
         expect(answer()).toEqual({
-            page: '1', limit: '20', method: 'PATCH', path: '/role', only_errors: 'true',
+            page: '1', limit: '20', method: 'PATCH', path: '/role', only_changes: 'true', only_errors: 'true',
             from: new Date(2026, 11, 1).toISOString(),
             to: new Date(2026, 11, 1, 23, 59, 59, 999).toISOString(),
         });

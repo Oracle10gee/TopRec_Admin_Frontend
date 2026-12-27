@@ -56,6 +56,7 @@ export class ActivityLogComponent {
         type: new FormControl(0, { nonNullable: true }),
         from: new FormControl('', { nonNullable: true }),
         to: new FormControl('', { nonNullable: true }),
+        onlyChanges: new FormControl(false, { nonNullable: true }),
         onlyErrors: new FormControl(false, { nonNullable: true }),
     });
 
@@ -142,7 +143,7 @@ export class ActivityLogComponent {
     }
 
     private getParams(): HttpParams {
-        const { type, from, to, onlyErrors } = this.filters.getRawValue();
+        const { type, from, to, onlyChanges, onlyErrors } = this.filters.getRawValue();
         const { method, path } = this.activityTypes[type];
         const params = {
             page: this.currentPage,
@@ -153,6 +154,7 @@ export class ActivityLogComponent {
             // Times are stored in UTC; the dates picked are whole days on this computer's clock
             from: from && new Date(`${from}T00:00:00`).toISOString(),
             to: to && new Date(`${to}T23:59:59.999`).toISOString(),
+            only_changes: onlyChanges,
             only_errors: onlyErrors
         };
         // The API rejects empty values
