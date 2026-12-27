@@ -535,12 +535,11 @@ export class AuthService {
     }
 
     /**
-     * Create a new user (Superadmin only).
-     * Calls POST /auth/register but does NOT update session state —
-     * so the currently-logged-in Superadmin stays logged in.
+     * Create a new user as staff (needs members.write).
+     * Does NOT update session state, so the current user stays logged in.
      */
     createUser(data: SignUpRequest): Observable<any> {
-        return this.apiService.post<any>('/auth/register', data).pipe(
+        return this.apiService.post<any>('/auth/users', data).pipe(
             catchError((error) => this.handleAuthError(error))
         );
     }

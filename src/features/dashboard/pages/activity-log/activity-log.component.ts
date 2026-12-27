@@ -42,7 +42,8 @@ export class ActivityLogComponent {
     readonly activityTypes: { label: string; method?: string; path?: string }[] = [
         { label: 'All activity' },
         { label: 'Logins', method: 'POST', path: '/auth/login' },
-        { label: 'New accounts', method: 'POST', path: '/auth/register' },
+        { label: 'Sign-ups', method: 'POST', path: '/auth/register' },
+        { label: 'Members added by staff', method: 'POST', path: '/auth/users' },
         { label: 'Member updates', method: 'PATCH', path: '/auth/users/' },
         { label: 'Role changes', method: 'PATCH', path: '/role' },
         { label: 'Deleted members', method: 'DELETE', path: '/auth/users/' },
