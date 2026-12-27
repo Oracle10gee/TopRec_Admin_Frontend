@@ -15,6 +15,7 @@ interface PracticeFirm {
     phone: string;
     location: string;
     membership_number?: string;
+    state_of_practice?: string;
     status: 'Active' | 'Inactive';
     role?: string;
 }
@@ -88,10 +89,13 @@ export class PracticeFirmComponent implements OnInit, OnChanges {
         });
 
         this.editForm = this.fb.group({
+            role: ['', Validators.required],
             full_name: ['', Validators.required],
             email: ['', [Validators.required, Validators.email]],
             phone_number: ['', Validators.required],
             address: ['', Validators.required],
+            membership_number: ['', [Validators.required, Validators.minLength(3)]],
+            state_of_practice: [''],
             status: ['Active', Validators.required]
         });
 
@@ -153,6 +157,7 @@ export class PracticeFirmComponent implements OnInit, OnChanges {
                         phone: user.phone_number || '',
                         location: user.address || '',
                         membership_number: user.membership_number || '',
+                        state_of_practice: user.state_of_practice || '',
                         status: user.status === 'active' ? 'Active' : 'Inactive',
                         role: user.role
                     }));
@@ -371,10 +376,13 @@ export class PracticeFirmComponent implements OnInit, OnChanges {
     editFirm(firm: PracticeFirm): void {
         this.selectedFirm = firm;
         this.editForm.patchValue({
+            role: firm.role || this.role,
             full_name: firm.name,
             email: firm.email,
             phone_number: firm.phone,
             address: firm.location,
+            membership_number: firm.membership_number || '',
+            state_of_practice: firm.state_of_practice || '',
             status: firm.status
         });
         this.showEditModal = true;
@@ -389,33 +397,30 @@ export class PracticeFirmComponent implements OnInit, OnChanges {
         if (this.editForm.invalid || !this.selectedFirm) return;
 
         this.isSubmitting = true;
-        const payload = {
+        const payload: any = {
+            role: this.editForm.value.role,
             full_name: this.editForm.value.full_name,
             email: this.editForm.value.email,
             phone_number: this.editForm.value.phone_number,
-            address: this.editForm.value.address
+            address: this.editForm.value.address,
+            membership_number: this.editForm.value.membership_number,
+            status: this.editForm.value.status.toLowerCase()
         };
+        if (this.editForm.value.state_of_practice) {
+            payload.state_of_practice = this.editForm.value.state_of_practice;
+        }
 
         this.authService.updateUser(this.selectedFirm.id, payload).subscribe({
-            next: (response) => {
-                const index = this.firms.findIndex(f => f.id === this.selectedFirm!.id);
-                if (index !== -1) {
-                    this.firms[index] = {
-                        ...this.firms[index],
-                        name: payload.full_name,
-                        email: payload.email,
-                        phone: payload.phone_number,
-                        location: payload.address
-                    };
-                }
-                this.filteredFirms = [...this.firms];
+            next: () => {
                 this.closeEditModal();
                 this.isSubmitting = false;
                 this.notificationService.success('Firm updated successfully');
+                // Reload: a firm whose account type changed no longer belongs in this list
+                this.loadFirms();
             },
             error: (error) => {
                 console.error('Error updating firm:', error);
-                this.notificationService.error(error.error?.message || 'Failed to update firm. Please try again.');
+                this.notificationService.error(error.message || 'Failed to update firm. Please try again.');
                 this.isSubmitting = false;
             }
         });

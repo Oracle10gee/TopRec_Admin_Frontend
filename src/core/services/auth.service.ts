@@ -378,8 +378,9 @@ export class AuthService {
     updateUser(userId: string, data: any): Observable<any> {
         return this.apiService.patch(`/auth/users/${userId}`, data).pipe(
             tap((response) => {
-                // Update stored user data after successful PATCH
-                if (response?.data?.user) {
+                // Update stored user data only when users edit their own record,
+                // so an admin editing someone else keeps their own session
+                if (response?.data?.user && response.data.user.id === this.currentUserSubject.value?.id) {
                     const updatedUser = response.data.user;
                     localStorage.setItem(this.CURRENT_USER_KEY, JSON.stringify(updatedUser));
                     this.currentUserSubject.next(updatedUser);

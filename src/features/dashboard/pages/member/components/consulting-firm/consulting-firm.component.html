@@ -531,11 +531,11 @@
   class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
 >
   <div
-    class="bg-white rounded-2xl shadow-xl max-w-2xl w-full transform transition-all animate-fadeIn"
+    class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col transform transition-all animate-fadeIn"
   >
     <!-- Header -->
     <div
-      class="px-8 py-6 border-b border-gray-100 flex items-center justify-between"
+      class="px-8 py-6 border-b border-gray-100 flex items-center justify-between flex-shrink-0"
     >
       <h2 class="text-2xl font-bold text-gray-900">Edit Firm</h2>
       <button
@@ -559,7 +559,22 @@
     </div>
 
     <!-- Form -->
-    <form [formGroup]="editForm" class="px-8 py-6 space-y-5">
+    <form [formGroup]="editForm" class="flex-1 overflow-y-auto px-8 py-6 space-y-5">
+      <!-- Account Type -->
+      <div>
+        <label class="block text-sm font-medium text-gray-900 mb-2">
+          Account Type
+        </label>
+        <select
+          formControlName="role"
+          class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#1a5632] transition-colors"
+        >
+          <option value="Member">Member</option>
+          <option value="Consulting Firm">Consulting Firm</option>
+          <option value="Practice Firm">Practice Firm</option>
+        </select>
+      </div>
+
       <!-- Name -->
       <div>
         <label class="block text-sm font-medium text-gray-900 mb-2">
@@ -612,6 +627,35 @@
         ></textarea>
       </div>
 
+      <!-- Registration Number -->
+      <div>
+        <label class="block text-sm font-medium text-gray-900 mb-2">
+          Registration Number
+        </label>
+        <input
+          type="text"
+          formControlName="membership_number"
+          class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#1a5632] transition-colors"
+          placeholder="Enter registration number"
+        />
+      </div>
+
+      <!-- State of Practice -->
+      <div>
+        <label class="block text-sm font-medium text-gray-900 mb-2">
+          State of Practice
+        </label>
+        <select
+          formControlName="state_of_practice"
+          class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#1a5632] transition-colors"
+        >
+          <option value="" disabled>Select state</option>
+          <option *ngFor="let state of states" [value]="state.id">
+            {{ state.name }}
+          </option>
+        </select>
+      </div>
+
       <!-- Status -->
       <div>
         <label class="block text-sm font-medium text-gray-900 mb-2">
@@ -629,7 +673,7 @@
 
     <!-- Footer -->
     <div
-      class="px-8 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3 rounded-b-2xl"
+      class="px-8 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3 rounded-b-2xl flex-shrink-0"
     >
       <button
         (click)="closeEditModal()"
