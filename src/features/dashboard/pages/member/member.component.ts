@@ -5,6 +5,8 @@ import { MembersListComponent } from './components/members-list/members-list.com
 import { ConsultingFirmComponent } from './components/consulting-firm/consulting-firm.component';
 import { PracticeFirmComponent } from './components/practice-firm/practice-firm.component';
 import { AuthService } from '../../../../core/services/auth.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { UserExportService } from '../../../../core/services/user-export.service';
 
 @Component({
     standalone: true,
@@ -32,13 +34,18 @@ export class DashboardMemberComponent implements OnInit {
     };
 
     isLoadingCounts = false;
+    isSuperadmin = false;
+    isExporting = false;
 
     constructor(
         private fb: FormBuilder,
-        private authService: AuthService
+        private authService: AuthService,
+        private notificationService: NotificationService,
+        private userExportService: UserExportService
     ) { }
 
     ngOnInit(): void {
+        this.isSuperadmin = this.authService.getCurrentUserRole() === 'Superadmin';
         this.initializeForm();
         this.loadMemberStats();
     }
@@ -164,12 +171,24 @@ export class DashboardMemberComponent implements OnInit {
     }
 
     /**
-     * Export data
+     * Export all members and firms, ignoring list filters, to one CSV
      */
-    exportData(): void {
-        console.log('Exporting data for tab:', this.activeTab);
-        // Implement export logic here
-        // Could export as CSV, Excel, PDF, etc.
+    exportAll(): void {
+        this.isExporting = true;
+        this.userExportService.exportMembersAndFirms().subscribe({
+            next: (count) => {
+                this.isExporting = false;
+                if (count) {
+                    this.notificationService.success(`${count} members and firms exported successfully`);
+                } else {
+                    this.notificationService.error('No members or firms to export');
+                }
+            },
+            error: (error) => {
+                this.isExporting = false;
+                this.notificationService.error(error.message || 'Failed to export members and firms. Please try again.');
+            }
+        });
     }
 
     /**

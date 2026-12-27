@@ -65,4 +65,44 @@ describe('UserExportService', () => {
         expect(error?.message).toContain('taking too long');
         discardPeriodicTasks();
     }));
+
+    describe('exportMembersAndFirms', () => {
+        const roles = ['Member', 'Consulting Firm', 'Practice Firm'];
+
+        /** Answers the three jobs in order; a null file means no matches */
+        const answer = (files: (string | null)[]) => files.forEach((csv, i) => {
+            const request = http.expectOne(base);
+            expect(request.request.body).toEqual({ filters: { role: roles[i] } });
+            request.flush({ data: { job_id: 'job-1' } });
+            tick(1000);
+            status('COMPLETED', csv ? csv.trim().split('\r\n').length - 1 : 0);
+            if (csv) http.expectOne(`${base}/job-1/download`).flush(new Blob(['\ufeff' + csv]));
+        });
+
+        const run = () => new Promise<number>((resolve, reject) =>
+            service.exportMembersAndFirms().subscribe({ next: resolve, error: reject }));
+
+        it('joins all account types under one header', async () => {
+            const saved = spyOn(URL, 'createObjectURL').and.returnValue('blob:test');
+            let done!: Promise<number>;
+            fakeAsync(() => {
+                done = run();
+                answer(['ID,Name\r\n1,Adé\r\n2,Bola\r\n', null, 'ID,Name\r\n3,Acme\r\n']);
+            })();
+            expect(await done).toBe(3);
+            const bytes = new Uint8Array(await (saved.calls.mostRecent().args[0] as Blob).arrayBuffer());
+            expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+            expect(new TextDecoder().decode(bytes)).toBe('ID,Name\r\n1,Adé\r\n2,Bola\r\n3,Acme\r\n');
+            expect(click).toHaveBeenCalledTimes(1);
+        });
+
+        it('downloads nothing if one of the exports fails', fakeAsync(() => {
+            service.exportMembersAndFirms().subscribe({ error: e => (error = e) });
+            answer(['ID,Name\r\n1,Ada\r\n']);
+            http.expectOne(base).flush({ data: { job_id: 'job-1' } });
+            tick(1000); status('FAILED');
+            expect(error).toBeDefined();
+            expect(click).not.toHaveBeenCalled();
+        }));
+    });
 });

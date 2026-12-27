@@ -1,7 +1,12 @@
 import { Injectable } from '@angular/core';
-import { Observable, of, throwError, timer } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { Observable, forkJoin, from, of, throwError, timer } from 'rxjs';
+import { concatMap, map, switchMap, toArray } from 'rxjs/operators';
 import { ApiService } from './api.service';
+
+interface ExportFile {
+    count: number;
+    file: Blob | null; // null when nothing matched
+}
 
 /**
  * Exports every user matching the filters (not just the visible page) as one CSV.
@@ -21,15 +26,46 @@ export class UserExportService {
      * Emits 0, without downloading, when nothing matches.
      */
     exportUsers(role: string, listFilters: any): Observable<number> {
+        return this.runExport(role, listFilters).pipe(
+            map(({ count, file }) => {
+                if (file) this.save(file, `${role.toLowerCase().replace(/\s+/g, '-')}s`);
+                return count;
+            })
+        );
+    }
+
+    /**
+     * Exports all members and firms, unfiltered, as one CSV.
+     * One job per account type, because the API filters by a single role and
+     * leaving the role out would also export staff accounts.
+     */
+    exportMembersAndFirms(): Observable<number> {
+        return from(['Member', 'Consulting Firm', 'Practice Firm']).pipe(
+            concatMap((role) => this.runExport(role, {})),
+            toArray(),
+            switchMap((results) => {
+                const files = results.flatMap(({ file }) => file ? [file] : []);
+                if (!files.length) return of(0);
+                return forkJoin(files.map((file) => file.text())).pipe(
+                    map((texts) => {
+                        // Keep the header row from the first file only
+                        const rows = texts.map((text, i) => i ? text.slice(text.indexOf('\n') + 1) : text);
+                        // Blob.text() drops the byte order mark Excel needs to read accented names
+                        this.save(new Blob(['\ufeff', ...rows], { type: 'text/csv;charset=utf-8;' }), 'members-and-firms');
+                        return results.reduce((sum, { count }) => sum + count, 0);
+                    })
+                );
+            })
+        );
+    }
+
+    private runExport(role: string, listFilters: any): Observable<ExportFile> {
         return this.apiService.post('/exports/users', { filters: this.toExportFilters(role, listFilters) }).pipe(
             switchMap((response) => this.waitForJob(response.data.job_id)),
             switchMap((job) => {
-                if (!job.total_rows) return of(0);
+                if (!job.total_rows) return of({ count: 0, file: null });
                 return this.apiService.get(`/exports/users/${job.id}/download`, { responseType: 'blob' }).pipe(
-                    map((file: Blob) => {
-                        this.save(file, role);
-                        return job.total_rows as number;
-                    })
+                    map((file: Blob) => ({ count: job.total_rows, file }))
                 );
             })
         );
@@ -60,11 +96,11 @@ export class UserExportService {
         );
     }
 
-    private save(file: Blob, role: string): void {
+    private save(file: Blob, name: string): void {
         const url = window.URL.createObjectURL(file);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `${role.toLowerCase().replace(/\s+/g, '-')}s-${new Date().toISOString().split('T')[0]}.csv`;
+        link.download = `${name}-${new Date().toISOString().split('T')[0]}.csv`;
         link.click();
         window.URL.revokeObjectURL(url);
     }
