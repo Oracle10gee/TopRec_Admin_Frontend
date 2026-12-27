@@ -19,6 +19,7 @@ describe('Page access by role', () => {
                 page('home', memberOnly),
                 page('member', requirePermission('members.read')),
                 page('payment-report', requirePermission('payments.report.read')),
+                page('reports', requirePermission('reports.read')),
                 page('activity', requirePermission('activity.read')),
             ])],
         });
@@ -32,6 +33,10 @@ describe('Page access by role', () => {
     const expected: [string, string, string][] = [
         ['Superadmin', 'member', 'member'],
         ['Superadmin', 'activity', 'member'],
+        ['Superadmin', 'reports', 'reports'],
+        ['Executive Admin', 'reports', 'reports'],
+        ['Admin', 'reports', 'member'],
+        ['Member', 'reports', 'home'],
         ['Executive Admin', 'activity', 'activity'],
         ['Admin', 'member', 'member'],
         ['Admin', 'payment-report', 'payment-report'],

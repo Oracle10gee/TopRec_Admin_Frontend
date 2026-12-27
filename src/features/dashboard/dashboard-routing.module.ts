@@ -9,6 +9,7 @@ import { DashboardPaymentsComponent } from './pages/payments/payments.component'
 import { DashboardSettingsComponent } from './pages/settings/settings.component';
 import { DashboardMemberComponent } from './pages/member/member.component';
 import { PaymentReportComponent } from './pages/payment-report/payment-report.component';
+import { ReportsComponent } from './pages/reports/reports.component';
 import { ActivityLogComponent } from './pages/activity-log/activity-log.component';
 
 const routes: Routes = [
@@ -44,6 +45,11 @@ const routes: Routes = [
                 path: 'payment-report',
                 canActivate: [requirePermission('payments.report.read')],
                 component: PaymentReportComponent
+            },
+            {
+                path: 'reports',
+                canActivate: [requirePermission('reports.read')],
+                component: ReportsComponent
             },
             {
                 path: 'activity-log',

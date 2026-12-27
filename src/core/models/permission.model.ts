@@ -9,6 +9,7 @@ export type Permission =
     | 'payments.report.read'
     | 'payments.export'
     | 'payments.types.manage'
+    | 'reports.read'
     | 'roles.assign'
     | 'activity.read';
 
@@ -19,6 +20,7 @@ const SUPER_ADMIN: Permission[] = [
     'payments.report.read',
     'payments.export',
     'payments.types.manage',
+    'reports.read',
     'roles.assign',
 ];
 

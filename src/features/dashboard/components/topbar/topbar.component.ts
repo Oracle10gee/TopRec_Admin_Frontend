@@ -91,6 +91,7 @@ export class TopbarComponent implements OnInit {
             '/dashboard/profile': { title: 'Profile', page: 'My Profile' },
             '/dashboard/license': { title: 'License', page: 'License Management' },
             '/dashboard/payments': { title: 'Payments', page: 'Payment History' },
+            '/dashboard/reports': { title: 'Reports', page: 'Payments and Members' },
             '/dashboard/activity-log': { title: 'Activity Log', page: 'System Activity' },
             '/dashboard/settings': { title: 'Settings', page: 'Account Settings' }
         };

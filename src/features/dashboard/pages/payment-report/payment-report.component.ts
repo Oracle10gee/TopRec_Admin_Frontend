@@ -7,6 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../../core/services/api.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { formatPaymentType } from './payment-type-label';
 
 interface PaymentReportItem {
     id: string;
@@ -136,7 +137,7 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
                         id: payment.id,
                         payer_name: payment.payer_name || 'N/A',
                         payment_type: payment.payment_type
-                            ? this.formatPaymentType(payment.payment_type)
+                            ? formatPaymentType(payment.payment_type)
                             : payment.description || 'N/A',
                         amount: `₦${parseFloat(payment.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
                         date: new Date(payment.date).toLocaleDateString('en-US', {
@@ -166,21 +167,6 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
                     this.notificationService.error('Failed to load payment report');
                 }
             });
-    }
-
-    /**
-     * Format payment type code for display
-     */
-    private formatPaymentType(paymentType: string): string {
-        const typeMap: { [key: string]: string } = {
-            'license_renewal': 'License Renewal',
-            'new_registration': 'New Registration',
-            'license_amount': 'License Amount Fee',
-            'application_fee': 'Application Fee',
-            'late_fee': 'Late Renewal Fee',
-            'verification_fee': 'Verification Fee'
-        };
-        return typeMap[paymentType] || paymentType.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     }
 
     /**

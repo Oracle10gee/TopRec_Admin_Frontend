@@ -51,6 +51,8 @@ export class SidebarComponent implements OnInit {
 
         reports: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" fill="none" stroke="currentColor"/>`,
 
+        totals: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" fill="none" stroke="currentColor"/>`,
+
         activity: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" fill="none" stroke="currentColor"/>`,
 
         member: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.856-1.487M15 6a3 3 0 11-6 0 3 3 0 016 0zM15 16a6 6 0 11-12 0 6 6 0 0112 0z" fill="none" stroke="currentColor"/>`
@@ -115,6 +117,12 @@ export class SidebarComponent implements OnInit {
                 route: '/dashboard/payment-report'
             },
             {
+                id: 'reports',
+                label: 'Reports',
+                icon: this.sanitizer.bypassSecurityTrustHtml(this.icons.totals),
+                route: '/dashboard/reports'
+            },
+            {
                 id: 'activity-log',
                 label: 'Activity Log',
                 icon: this.sanitizer.bypassSecurityTrustHtml(this.icons.activity),
@@ -134,6 +142,7 @@ export class SidebarComponent implements OnInit {
             switch (item.id) {
                 case 'member': return this.authService.can('members.read');
                 case 'payment-report': return this.authService.can('payments.report.read');
+                case 'reports': return this.authService.can('reports.read');
                 case 'activity-log': return this.authService.can('activity.read');
                 case 'settings': return true;
                 default: return !isStaff;
