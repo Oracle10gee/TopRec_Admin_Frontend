@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
+import { UserExportService } from '../../../../../core/services/user-export.service';
 import { ConsultingFirmComponent } from './consulting-firm/consulting-firm.component';
 import { PracticeFirmComponent } from './practice-firm/practice-firm.component';
 
@@ -31,13 +32,17 @@ cases.forEach(({ name, component }) => {
         };
 
         beforeEach(() => {
-            auth = jasmine.createSpyObj('AuthService', ['getUsers', 'getStates', 'updateUser']);
+            auth = jasmine.createSpyObj('AuthService', ['getUsers', 'getStates', 'updateUser', 'getCurrentUserRole']);
             notify = jasmine.createSpyObj('NotificationService', ['success', 'error']);
             auth.getStates.and.returnValue(of({ data: { states: [{ id: 'state-1', name: 'Lagos' }, { id: 'state-2', name: 'Kano' }] } }));
             auth.updateUser.and.returnValue(of({}));
             TestBed.configureTestingModule({
                 imports: [component],
-                providers: [{ provide: AuthService, useValue: auth }, { provide: NotificationService, useValue: notify }],
+                providers: [
+                    { provide: AuthService, useValue: auth },
+                    { provide: NotificationService, useValue: notify },
+                    { provide: UserExportService, useValue: {} },
+                ],
             });
         });
 

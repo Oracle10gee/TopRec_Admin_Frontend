@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { debounceTime } from 'rxjs/operators';
 import { AuthService } from '../../../../../../core/services/auth.service';
 import { NotificationService } from '../../../../../../core/services/notification.service';
+import { UserExportService } from '../../../../../../core/services/user-export.service';
 import { State } from '../../../../../../core/models/auth.model';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 
@@ -44,6 +45,10 @@ export class PracticeFirmComponent implements OnInit, OnChanges {
     isLoading = false;
     errorMessage = '';
 
+    // Export
+    isSuperadmin = false;
+    isExporting = false;
+
     // Filter panel
     showFilterPanel = false;
     states: State[] = [];
@@ -61,10 +66,12 @@ export class PracticeFirmComponent implements OnInit, OnChanges {
     constructor(
         private fb: FormBuilder,
         private authService: AuthService,
-        private notificationService: NotificationService
+        private notificationService: NotificationService,
+        private userExportService: UserExportService
     ) { }
 
     ngOnInit(): void {
+        this.isSuperadmin = this.authService.getCurrentUserRole() === 'Superadmin';
         this.initializeForm();
         this.loadFirms();
         this.loadStates();
@@ -370,7 +377,21 @@ export class PracticeFirmComponent implements OnInit, OnChanges {
     }
 
     exportFirms(): void {
-        console.log('Export firms to excel');
+        this.isExporting = true;
+        this.userExportService.exportUsers(this.role, this.filterForm.value).subscribe({
+            next: (count) => {
+                this.isExporting = false;
+                if (count) {
+                    this.notificationService.success(`${count} firms exported successfully`);
+                } else {
+                    this.notificationService.error('No firms to export');
+                }
+            },
+            error: (error) => {
+                this.isExporting = false;
+                this.notificationService.error(error.message || 'Failed to export firms. Please try again.');
+            }
+        });
     }
 
     editFirm(firm: PracticeFirm): void {

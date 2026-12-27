@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { debounceTime } from 'rxjs/operators';
 import { AuthService } from '../../../../../../core/services/auth.service';
 import { NotificationService } from '../../../../../../core/services/notification.service';
+import { UserExportService } from '../../../../../../core/services/user-export.service';
 import { State } from '../../../../../../core/models/auth.model';
 import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 
@@ -57,6 +58,9 @@ export class MembersListComponent implements OnInit, OnChanges {
     showAddPassword = false;
     showAddConfirmPassword = false;
 
+    // Export
+    isExporting = false;
+
     // Filter panel
     showFilterPanel = false;
     states: State[] = [];
@@ -74,7 +78,8 @@ export class MembersListComponent implements OnInit, OnChanges {
     constructor(
         private fb: FormBuilder,
         private authService: AuthService,
-        private notificationService: NotificationService
+        private notificationService: NotificationService,
+        private userExportService: UserExportService
     ) { }
 
     ngOnInit(): void {
@@ -483,28 +488,21 @@ export class MembersListComponent implements OnInit, OnChanges {
     }
 
     exportMembers(): void {
-        if (this.filteredMembers.length === 0) {
-            this.notificationService.error('No members to export');
-            return;
-        }
-        const headers = ['Name', 'Email', 'Phone', 'Membership Number', 'Role', 'Status'];
-        const rows = this.filteredMembers.map(m => [
-            `"${m.name}"`,
-            m.email,
-            m.mobile,
-            m.membership_number,
-            m.role || '',
-            m.status
-        ]);
-        const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `members-${this.role.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.csv`;
-        link.click();
-        window.URL.revokeObjectURL(url);
-        this.notificationService.success('Members exported successfully');
+        this.isExporting = true;
+        this.userExportService.exportUsers(this.role, this.filterForm.value).subscribe({
+            next: (count) => {
+                this.isExporting = false;
+                if (count) {
+                    this.notificationService.success(`${count} members exported successfully`);
+                } else {
+                    this.notificationService.error('No members to export');
+                }
+            },
+            error: (error) => {
+                this.isExporting = false;
+                this.notificationService.error(error.message || 'Failed to export members. Please try again.');
+            }
+        });
     }
 
     /**
