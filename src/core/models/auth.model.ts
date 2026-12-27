@@ -18,6 +18,14 @@ export interface SignUpRequest {
     confirm_password: string;
 }
 
+export interface CreateStaffRequest {
+    full_name: string;
+    email: string;
+    phone_number: string;
+    role: string;
+    password: string;
+}
+
 export interface State {
     id: string;
     name: string;

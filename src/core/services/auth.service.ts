@@ -12,6 +12,7 @@ import {
     RefreshTokenRequest,
     ResetPasswordRequest,
     SignUpRequest,
+    CreateStaffRequest,
     User,
 } from '../models/auth.model';
 import { ApiResponse } from '../models/api.model';
@@ -540,6 +541,15 @@ export class AuthService {
      */
     createUser(data: SignUpRequest): Observable<any> {
         return this.apiService.post<any>('/auth/users', data).pipe(
+            catchError((error) => this.handleAuthError(error))
+        );
+    }
+
+    /**
+     * Create a staff account (needs roles.assign)
+     */
+    createStaff(data: CreateStaffRequest): Observable<any> {
+        return this.apiService.post<any>('/auth/staff', data).pipe(
             catchError((error) => this.handleAuthError(error))
         );
     }

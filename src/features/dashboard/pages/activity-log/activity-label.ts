@@ -8,6 +8,7 @@ const LABELS: [method: string, path: string, label: string][] = [
     ['GET', '/auth/profile', 'View own profile'],
     ['GET', '/auth/qualifications', 'Load qualifications'],
     ['POST', '/auth/users', 'Add member'],
+    ['POST', '/auth/staff', 'Add staff'],
     ['GET', '/auth/users', 'View members list'],
     ['GET', `/auth/users/${ID}/details`, 'View member details'],
     ['PATCH', `/auth/users/${ID}/status`, 'Change member status'],

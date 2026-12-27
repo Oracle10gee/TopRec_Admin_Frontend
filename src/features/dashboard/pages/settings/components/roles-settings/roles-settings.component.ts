@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, Observable, forkJoin } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import { STAFF_ROLES } from '../../../../../../core/models/permission.model';
@@ -22,6 +22,7 @@ interface RoleSummary {
 })
 export class RolesSettingsComponent implements OnInit {
     readonly assignableRoles = ['Member', 'Consulting Firm', 'Practice Firm', ...STAFF_ROLES];
+    readonly staffRoleNames = STAFF_ROLES;
     readonly descriptions: Record<string, string> = {
         'Superadmin': 'Manages members, firms, payments and settings.',
         'Executive Admin': 'Everything a Superadmin can do, plus the system activity log.',
@@ -36,6 +37,16 @@ export class RolesSettingsComponent implements OnInit {
     selectedUser: User | null = null;
     newRole = new FormControl('', { nonNullable: true });
     isSaving = false;
+
+    showAddStaff = false;
+    showPassword = false;
+    staffForm = new FormGroup({
+        full_name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\s*\S.+\S\s*$/)] }),
+        email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+        phone_number: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[0-9]{10,15}$/)] }),
+        role: new FormControl('Admin', { nonNullable: true }),
+        password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(6)] }),
+    });
 
     constructor(
         private authService: AuthService,
@@ -85,6 +96,41 @@ export class RolesSettingsComponent implements OnInit {
             error: (error) => {
                 this.isSaving = false;
                 this.notificationService.error(error.message || 'Failed to change role. Please try again.');
+            }
+        });
+    }
+
+    openAddStaff(): void {
+        this.staffForm.reset();
+        this.showPassword = false;
+        this.showAddStaff = true;
+    }
+
+    hasError(field: string): boolean {
+        const control = this.staffForm.get(field);
+        return !!control && control.invalid && control.touched;
+    }
+
+    saveStaff(): void {
+        if (this.staffForm.invalid) {
+            this.staffForm.markAllAsTouched();
+            return;
+        }
+        if (this.isSaving) return;
+
+        this.isSaving = true;
+        const staff = this.staffForm.getRawValue();
+        this.authService.createStaff({ ...staff, full_name: staff.full_name.trim() }).subscribe({
+            next: () => {
+                this.isSaving = false;
+                this.showAddStaff = false;
+                this.notificationService.success(`${staff.full_name.trim()} was added as ${staff.role}.`);
+                this.loadRoles();
+                this.fetchUsers(this.search.value.trim()).subscribe((users) => this.showUsers(users));
+            },
+            error: (error) => {
+                this.isSaving = false;
+                this.notificationService.error(error.message || 'Failed to add staff. Please try again.');
             }
         });
     }
