@@ -88,6 +88,7 @@
 
   <!-- Minimal Table -->
   <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+    <div class="overflow-x-auto">
     <table class="w-full">
       <thead>
         <tr class="border-b border-gray-200">
@@ -127,7 +128,7 @@
           <td class="px-6 py-4">
             <div class="flex items-center gap-3">
               <div
-                class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-sm font-medium text-gray-600"
+                class="w-10 h-10 shrink-0 bg-gray-100 rounded-full flex items-center justify-center text-sm font-medium text-gray-600"
               >
                 {{ getInitials(member.name) }}
               </div>
@@ -242,6 +243,7 @@
         </tr>
       </tbody>
     </table>
+    </div>
 
     <!-- Empty State -->
     <div *ngIf="filteredMembers.length === 0 && !isLoading" class="text-center py-16">
