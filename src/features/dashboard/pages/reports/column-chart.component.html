@@ -1,0 +1,79 @@
+<div class="relative">
+  <ul *ngIf="data.columns.length > 1" class="flex flex-wrap gap-x-5 gap-y-1 mb-5 text-xs text-gray-700">
+    <li *ngFor="let name of data.columns; let i = index" class="flex items-center gap-2">
+      <span class="w-3 h-3 rounded-sm" [style.background-color]="colors[i]" aria-hidden="true"></span>{{ name }}
+    </li>
+  </ul>
+
+  <div class="flex">
+    <!-- Axis -->
+    <div class="relative h-80 w-14 shrink-0 text-xs text-gray-600 tabular-nums" aria-hidden="true">
+      <span
+        *ngFor="let tick of ticks"
+        class="absolute right-2 translate-y-1/2"
+        [style.bottom.%]="height(tick)"
+      >{{ shortMoney(tick) }}</span>
+    </div>
+
+    <!-- Columns, scrolling sideways when there are many months -->
+    <div class="flex-1 overflow-x-auto pt-2 -mt-2">
+      <div class="relative min-w-full w-max">
+        <div class="absolute inset-x-0 top-0 h-80" aria-hidden="true">
+          <div
+            *ngFor="let tick of ticks; let last = last"
+            class="absolute inset-x-0 border-t"
+            [ngClass]="last ? 'border-gray-400' : 'border-gray-200'"
+            [style.bottom.%]="height(tick)"
+          ></div>
+        </div>
+        <ul class="relative flex">
+          <li
+            *ngFor="let column of columns"
+            tabindex="0"
+            role="img"
+            [attr.aria-label]="column.description"
+            (mouseenter)="show(column.row, $event)"
+            (mouseleave)="active = null"
+            (focus)="show(column.row, $event)"
+            (blur)="active = null"
+            class="flex-1 min-w-[2.5rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1a5632] rounded"
+            [class.bg-gray-100]="active === column.row"
+          >
+            <div class="h-80 flex flex-col justify-end items-center">
+              <div class="w-6 flex flex-col gap-[2px] rounded-t overflow-hidden" [style.height.%]="height(column.row.total)">
+                <div
+                  *ngFor="let part of column.parts"
+                  class="w-full min-h-[1px]"
+                  [style.flex-grow]="part.value"
+                  [style.flex-basis.px]="0"
+                  [style.background-color]="part.color"
+                ></div>
+              </div>
+            </div>
+            <div class="pt-2 h-10 text-center text-xs text-gray-600" aria-hidden="true">
+              {{ column.month }}<span class="block">{{ column.year }}</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Details of the column being pointed at -->
+  <div
+    *ngIf="active as row"
+    class="absolute top-0 z-10 w-60 bg-white border border-gray-200 rounded-lg shadow-lg p-3 text-xs pointer-events-none"
+    [style.left.px]="tooltipLeft"
+    aria-hidden="true"
+  >
+    <p class="text-gray-600">{{ row.label }}</p>
+    <p class="text-base font-bold text-gray-900">{{ money(row.total) }}</p>
+    <ul class="mt-2 space-y-1">
+      <li *ngFor="let name of data.columns; let i = index" class="flex items-center gap-2">
+        <span class="w-3 h-0.5 shrink-0" [style.background-color]="colors[i]"></span>
+        <span class="flex-1 text-gray-600">{{ name }}</span>
+        <span class="font-semibold text-gray-900 tabular-nums">{{ money(row.values[i]) }}</span>
+      </li>
+    </ul>
+  </div>
+</div>

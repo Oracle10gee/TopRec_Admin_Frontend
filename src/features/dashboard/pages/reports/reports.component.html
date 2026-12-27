@@ -1,11 +1,11 @@
 <div class="max-w-7xl mx-auto space-y-10">
   <div>
     <h1 class="text-3xl font-bold text-gray-900">Reports</h1>
-    <p class="text-gray-600 mt-2">Totals for payments, members and firms.</p>
+    <p class="text-gray-600 mt-2">Revenue, payments, members and firms at a glance.</p>
   </div>
 
   <!-- Payments -->
-  <section class="space-y-4">
+  <section class="space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-4" [formGroup]="dates">
       <h2 class="text-xl font-bold text-gray-900">Payments</h2>
       <div class="flex flex-wrap gap-4">
@@ -30,41 +30,97 @@
       </div>
     </div>
 
-    <ng-container *ngIf="revenue; else paymentsPending">
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200">
-        <div class="px-6 py-4">
-          <h3 class="text-base font-semibold text-gray-900">Revenue by month</h3>
-          <p class="text-sm text-gray-600">Successful payments only</p>
+    <div
+      *ngIf="payments as view; else paymentsPending"
+      class="space-y-6 transition-opacity"
+      [class.opacity-50]="paymentsLoading"
+      [attr.aria-busy]="paymentsLoading"
+    >
+      <!-- Headline numbers -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-[#1a5632] rounded-xl shadow-sm p-6">
+          <p class="text-sm !text-white/80">Total revenue</p>
+          <p *ngFor="let item of view.revenue" class="text-2xl font-bold !text-white mt-1">{{ item.format(item.table.total) }}</p>
+          <p *ngIf="!view.revenue.length" class="text-2xl font-bold !text-white mt-1">None yet</p>
         </div>
-        <app-report-table *ngFor="let item of revenue" [data]="item.table" rowHeader="Month" [currency]="item.currency"></app-report-table>
-        <ng-container *ngIf="!revenue.length" [ngTemplateOutlet]="noPayments"></ng-container>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <p class="text-sm text-gray-600">Successful payments</p>
+          <p class="text-2xl font-bold text-gray-900 mt-1">{{ view.successful | number }}</p>
+          <p class="text-sm text-gray-600 mt-1">out of {{ view.total | number }} started</p>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <p class="text-sm text-gray-600">Success rate</p>
+          <p class="text-2xl font-bold text-gray-900 mt-1">{{ percent(view.successful, view.total) }}</p>
+          <p class="text-sm text-gray-600 mt-1">of payments went through</p>
+        </div>
       </div>
 
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200">
-        <h3 class="px-6 py-4 text-base font-semibold text-gray-900">Payments by status</h3>
-        <div *ngIf="statuses.length; else noPayments" class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 border-b border-gray-200">
-              <tr class="text-xs font-bold text-gray-700 uppercase tracking-wider">
-                <th class="px-6 py-3 text-left">Status</th>
-                <th class="px-6 py-3 text-right">Payments</th>
-                <th class="px-6 py-3 text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-              <tr *ngFor="let item of statuses">
-                <th scope="row" class="px-6 py-3 text-left font-medium text-gray-900">{{ item.label }}</th>
-                <td class="px-6 py-3 text-right text-gray-700 tabular-nums">{{ item.count | number }}</td>
-                <td class="px-6 py-3 text-right text-gray-700 tabular-nums whitespace-nowrap">{{ item.amount }}</td>
-              </tr>
-            </tbody>
-          </table>
+      <p *ngIf="!view.total" class="bg-white rounded-xl shadow-sm border border-gray-200 px-6 py-12 text-center text-gray-600">
+        No payments in these dates.
+      </p>
+
+      <!-- Revenue -->
+      <div *ngFor="let item of view.revenue" class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <div class="flex items-start justify-between gap-4 mb-5">
+            <div>
+              <h3 class="text-base font-semibold text-gray-900">Revenue by month</h3>
+              <p class="text-sm text-gray-600">Successful payments, in {{ item.currency }}</p>
+            </div>
+            <button
+              (click)="showRevenueTable = !showRevenueTable"
+              class="shrink-0 text-sm font-medium text-[#1a5632] hover:underline"
+            >
+              {{ showRevenueTable ? 'Show chart' : 'Show table' }}
+            </button>
+          </div>
+          <app-report-table
+            *ngIf="showRevenueTable; else revenueChart"
+            class="block -mx-6 -mb-6"
+            [data]="item.table"
+            rowHeader="Month"
+            [currency]="item.currency"
+          ></app-report-table>
+          <ng-template #revenueChart>
+            <app-column-chart [data]="item.table" [colors]="item.colors" [currency]="item.currency"></app-column-chart>
+          </ng-template>
+        </div>
+
+        <div class="min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h3 class="text-base font-semibold text-gray-900">Revenue by payment type</h3>
+          <p class="text-sm text-gray-600 mb-6">Share of the total</p>
+          <app-donut-chart
+            [slices]="item.slices"
+            centerLabel="Total"
+            [format]="item.format"
+            [formatCenter]="item.formatShort"
+          ></app-donut-chart>
         </div>
       </div>
-    </ng-container>
-    <ng-template #noPayments>
-      <p class="px-6 pb-6 text-sm text-gray-500">No payments in these dates.</p>
-    </ng-template>
+
+      <!-- Status -->
+      <div *ngIf="view.total" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h3 class="text-base font-semibold text-gray-900 mb-5">Payments by status</h3>
+        <ul class="space-y-5">
+          <li *ngFor="let item of view.statuses">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 text-sm mb-2">
+              <span class="font-medium text-gray-900">{{ item.label }}</span>
+              <span class="text-gray-600">
+                <span class="font-semibold text-gray-900">{{ item.count | number }}</span>
+                ({{ percent(item.count, view.total) }}) · {{ item.amount }}
+              </span>
+            </div>
+            <div class="h-2.5 bg-gray-100 rounded-full" aria-hidden="true">
+              <div
+                class="h-full rounded-full min-w-[4px]"
+                [style.width.%]="(item.count / view.total) * 100"
+                [style.background-color]="item.color"
+              ></div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
     <ng-template #paymentsPending>
       <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-6 py-12 text-center text-gray-600" role="status">
         <ng-container *ngIf="paymentsError; else loading">
@@ -76,19 +132,53 @@
   </section>
 
   <!-- Members and firms -->
-  <section class="space-y-4">
+  <section class="space-y-6">
     <h2 class="text-xl font-bold text-gray-900">Members and firms</h2>
 
-    <ng-container *ngIf="membersByRole as byRole; else membersPending">
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200">
-        <h3 class="px-6 py-4 text-base font-semibold text-gray-900">By account type</h3>
-        <app-report-table [data]="byRole" rowHeader="Account type"></app-report-table>
+    <div *ngIf="members as view; else membersPending" class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+      <div class="xl:col-span-2 min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h3 class="text-base font-semibold text-gray-900">Accounts by type</h3>
+        <p class="text-sm text-gray-600 mb-6">All registered members and firms</p>
+        <app-donut-chart [slices]="view.roles" centerLabel="Accounts"></app-donut-chart>
+        <app-report-table class="block -mx-6 -mb-6 mt-6 border-t border-gray-200" [data]="view.byRole" rowHeader="Type"></app-report-table>
       </div>
-      <div *ngIf="membersByState as byState" class="bg-white rounded-xl shadow-sm border border-gray-200">
-        <h3 class="px-6 py-4 text-base font-semibold text-gray-900">By state of practice</h3>
-        <app-report-table [data]="byState" rowHeader="State" [noBarFor]="noState"></app-report-table>
+
+      <div class="xl:col-span-3 min-w-0 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex items-start justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-base font-semibold text-gray-900">Accounts by state of practice</h3>
+            <p class="text-sm text-gray-600">{{ showStateTable ? 'All states' : 'States with the most accounts' }}</p>
+          </div>
+          <button
+            (click)="showStateTable = !showStateTable"
+            class="shrink-0 text-sm font-medium text-[#1a5632] hover:underline"
+          >
+            {{ showStateTable ? 'Show chart' : 'Show all states' }}
+          </button>
+        </div>
+
+        <app-report-table
+          *ngIf="showStateTable; else stateChart"
+          class="block -mx-6 -mb-6"
+          [data]="view.byState"
+          rowHeader="State"
+        ></app-report-table>
+        <ng-template #stateChart>
+          <ul class="space-y-3">
+            <li *ngFor="let state of view.topStates" class="flex items-center gap-4 text-sm">
+              <span class="w-24 shrink-0 text-gray-700">{{ state.label }}</span>
+              <span class="flex-1 flex items-center gap-3">
+                <span class="h-5 shrink-0 bg-[#22804a] rounded-r min-w-[2px]" [style.width.%]="state.width * 0.8" aria-hidden="true"></span>
+                <span class="font-semibold text-gray-900">{{ state.total | number }}</span>
+              </span>
+            </li>
+          </ul>
+          <p *ngIf="view.withoutState" class="mt-6 text-sm text-gray-600">
+            {{ view.withoutState | number }} accounts have no state of practice set, so they are not in this chart.
+          </p>
+        </ng-template>
       </div>
-    </ng-container>
+    </div>
     <ng-template #membersPending>
       <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-6 py-12 text-center text-gray-600" role="status">
         <ng-container *ngIf="membersError; else loading">

@@ -5,7 +5,6 @@
         <th class="px-6 py-3 text-left">{{ rowHeader }}</th>
         <th *ngFor="let column of data.columns" class="px-6 py-3 text-right">{{ column }}</th>
         <th class="px-6 py-3 text-right">Total</th>
-        <th class="w-1/4 min-w-[8rem]" aria-hidden="true"></th>
       </tr>
     </thead>
     <tbody class="divide-y divide-gray-100">
@@ -13,9 +12,6 @@
         <th scope="row" class="px-6 py-3 text-left font-medium text-gray-900 whitespace-nowrap">{{ row.label }}</th>
         <td *ngFor="let value of row.values" class="px-6 py-3 text-right text-gray-700 tabular-nums whitespace-nowrap">{{ format(value) }}</td>
         <td class="px-6 py-3 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ format(row.total) }}</td>
-        <td class="pr-6 py-3" aria-hidden="true">
-          <div class="h-3 bg-[#1a5632] rounded-r" [style.width.%]="barWidth(row)"></div>
-        </td>
       </tr>
     </tbody>
     <tfoot class="border-t border-gray-300">
@@ -23,7 +19,6 @@
         <th scope="row" class="px-6 py-3 text-left">Total</th>
         <td *ngFor="let value of data.columnTotals" class="px-6 py-3 text-right tabular-nums whitespace-nowrap">{{ format(value) }}</td>
         <td class="px-6 py-3 text-right tabular-nums whitespace-nowrap">{{ format(data.total) }}</td>
-        <td></td>
       </tr>
     </tfoot>
   </table>
