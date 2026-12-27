@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, forkJoin, from, of, throwError, timer } from 'rxjs';
-import { concatMap, map, switchMap, toArray } from 'rxjs/operators';
+import { concatMap, map, switchMap, tap, toArray } from 'rxjs/operators';
 import { ApiService } from './api.service';
 
 interface ExportFile {
@@ -11,7 +11,7 @@ interface ExportFile {
 /**
  * Exports every user matching the filters (not just the visible page) as one CSV.
  * The backend builds the file in a background job, so this queues the job,
- * polls until it is done, then downloads the file.
+ * polls until it is done, downloads the file, then deletes the server's copy.
  */
 @Injectable({ providedIn: 'root' })
 export class UserExportService {
@@ -63,12 +63,23 @@ export class UserExportService {
         return this.apiService.post('/exports/users', { filters: this.toExportFilters(role, listFilters) }).pipe(
             switchMap((response) => this.waitForJob(response.data.job_id)),
             switchMap((job) => {
-                if (!job.total_rows) return of({ count: 0, file: null });
+                if (!job.total_rows) {
+                    this.deleteServerCopy(job.id);
+                    return of({ count: 0, file: null });
+                }
                 return this.apiService.get(`/exports/users/${job.id}/download`, { responseType: 'blob' }).pipe(
+                    tap(() => this.deleteServerCopy(job.id)),
                     map((file: Blob) => ({ count: job.total_rows, file }))
                 );
             })
         );
+    }
+
+    /** The file holds personal data. Runs on its own, so a failure never affects the download. */
+    private deleteServerCopy(jobId: string): void {
+        this.apiService.delete(`/exports/users/${jobId}`).subscribe({
+            error: (error) => console.error('Failed to delete the export file from the server:', error)
+        });
     }
 
     private waitForJob(jobId: string, poll = 0): Observable<any> {

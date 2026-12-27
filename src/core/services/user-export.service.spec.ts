@@ -21,6 +21,8 @@ describe('UserExportService', () => {
     const status = (state: string, total_rows = 0) =>
         http.expectOne(`${base}/job-1`).flush({ data: { id: 'job-1', status: state, total_rows } });
 
+    const serverDelete = () => http.expectOne({ method: 'DELETE', url: `${base}/job-1` });
+
     beforeEach(() => {
         result = error = undefined;
         click = spyOn(HTMLAnchorElement.prototype, 'click');
@@ -37,16 +39,38 @@ describe('UserExportService', () => {
         tick(2000); status('COMPLETED', 1247);
         const download = http.expectOne(`${base}/job-1/download`);
         expect(download.request.responseType).toBe('blob');
+        http.expectNone({ method: 'DELETE', url: `${base}/job-1` });
         download.flush(new Blob(['ID\r\n']));
+        serverDelete().flush({});
         expect(result).toBe(1247);
         expect(click).toHaveBeenCalledTimes(1);
         expect((click.calls.mostRecent().object as HTMLAnchorElement).download).toMatch(/^consulting-firms-\d{4}-\d\d-\d\d\.csv$/);
+    }));
+
+    it('still saves the file when the server copy cannot be deleted', fakeAsync(() => {
+        start();
+        tick(1000); status('COMPLETED', 5);
+        http.expectOne(`${base}/job-1/download`).flush(new Blob(['ID\r\n']));
+        serverDelete().flush({}, { status: 500, statusText: 'Error' });
+        expect(result).toBe(5);
+        expect(error).toBeUndefined();
+        expect(click).toHaveBeenCalledTimes(1);
+    }));
+
+    it('keeps the server copy when the download fails', fakeAsync(() => {
+        start();
+        tick(1000); status('COMPLETED', 5);
+        http.expectOne(`${base}/job-1/download`).flush(new Blob(), { status: 500, statusText: 'Error' });
+        http.expectNone({ method: 'DELETE', url: `${base}/job-1` });
+        expect(error).toBeDefined();
+        expect(click).not.toHaveBeenCalled();
     }));
 
     it('sends the active filters and drops empty ones', fakeAsync(() => {
         const body = start('Member', { searchTerm: ' ada ', status: 'Active', full_name: '', gender: null, state_of_practice: 'state-1' });
         expect(body).toEqual({ filters: { role: 'Member', search: 'ada', status: 'active', state_of_practice: 'state-1' } });
         tick(1000); status('COMPLETED', 0);
+        serverDelete().flush({});
         expect(result).toBe(0);
         expect(click).not.toHaveBeenCalled();
     }));
@@ -77,6 +101,7 @@ describe('UserExportService', () => {
             tick(1000);
             status('COMPLETED', csv ? csv.trim().split('\r\n').length - 1 : 0);
             if (csv) http.expectOne(`${base}/job-1/download`).flush(new Blob(['\ufeff' + csv]));
+            serverDelete().flush({});
         });
 
         const run = () => new Promise<number>((resolve, reject) =>
