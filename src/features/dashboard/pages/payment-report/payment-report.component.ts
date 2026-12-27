@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpParams } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -45,6 +46,7 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
     isLoading = false;
     searchTerm = '';
     canExport = false;
+    isExporting = false;
 
     // Pagination
     currentPage = 1;
@@ -97,24 +99,33 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
     }
 
     /**
+     * Active filters, shared by the list and the export so both cover the same payments
+     */
+    private getFilterParams(): HttpParams {
+        const { payer_name, start_date, end_date, payment_type } = this.filterForm.value;
+        const filters: Record<string, string> = {
+            status: this.statusFilter === 'all' ? '' : this.statusFilter,
+            payer_name: payer_name?.trim(),
+            start_date,
+            end_date,
+            payment_type
+        };
+        // The API rejects empty values
+        return new HttpParams({
+            fromObject: Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
+        });
+    }
+
+    /**
      * Load payment report from the payment history API
      */
     loadPaymentReport(page: number = 1): void {
         this.isLoading = true;
         this.currentPage = page;
 
-        let url = `/payments/all?page=${page}&limit=${this.pageSize}`;
-        if (this.statusFilter !== 'all') {
-            url += `&status=${this.statusFilter}`;
-        }
+        const params = this.getFilterParams().set('page', page).set('limit', this.pageSize);
 
-        const fv = this.filterForm?.value || {};
-        if (fv.payer_name)   url += `&payer_name=${encodeURIComponent(fv.payer_name)}`;
-        if (fv.start_date)   url += `&start_date=${fv.start_date}`;
-        if (fv.end_date)     url += `&end_date=${fv.end_date}`;
-        if (fv.payment_type) url += `&payment_type=${encodeURIComponent(fv.payment_type)}`;
-
-        this.apiService.get<any>(url)
+        this.apiService.get<any>('/payments/all', { params })
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: (response: any) => {
@@ -255,7 +266,7 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Export payment report
+     * Export every payment matching the filters (not just this page) as CSV
      */
     exportReport(): void {
         if (this.payments.length === 0) {
@@ -263,31 +274,22 @@ export class PaymentReportComponent implements OnInit, OnDestroy {
             return;
         }
 
-        // Generate CSV
-        const headers = ['Date', 'Payer Name', 'Payment Type', 'Amount', 'Status', 'Payment Reference', 'RRR'];
-        const rows = this.payments.map(p => [
-            p.date,
-            `"${p.payer_name}"`,
-            `"${p.payment_type}"`,
-            p.amount.replace('₦', ''),
-            p.status,
-            p.payment_reference,
-            p.rrr
-        ]);
-
-        const csvContent = [
-            headers.join(','),
-            ...rows.map(row => row.join(','))
-        ].join('\n');
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `payment-report-${new Date().toISOString().split('T')[0]}.csv`;
-        link.click();
-        window.URL.revokeObjectURL(url);
-
-        this.notificationService.success('Payment report exported successfully');
+        this.isExporting = true;
+        this.apiService.get('/payments/export', { params: this.getFilterParams(), responseType: 'blob' }).subscribe({
+            next: (file: Blob) => {
+                this.isExporting = false;
+                const url = window.URL.createObjectURL(file);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `payment-report-${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                window.URL.revokeObjectURL(url);
+                this.notificationService.success('Payment report exported successfully');
+            },
+            error: () => {
+                this.isExporting = false;
+                this.notificationService.error('Failed to export the payment report. Please try again.');
+            }
+        });
     }
 }
