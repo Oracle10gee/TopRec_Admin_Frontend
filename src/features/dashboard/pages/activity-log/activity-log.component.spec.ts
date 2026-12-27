@@ -63,12 +63,12 @@ describe('ActivityLogComponent', () => {
 
     afterEach(() => http.verify());
 
-    it('sends no empty filters, and shows failed and logged-out requests as such', () => {
+    it('hides page views by default, sends no empty filters, and shows failed and logged-out requests as such', () => {
         const params = answer([
             entry(),
             entry({ id: 'a2', user_id: null, path: '/api/v1/auth/login', method: 'POST', status_code: 401, error_message: 'Invalid credentials' }),
         ]);
-        expect(params).toEqual({ page: '1', limit: '20' });
+        expect(params).toEqual({ page: '1', limit: '20', only_changes: 'true' });
         const rows = [...fixture.nativeElement.querySelectorAll('tbody tr')].map((row) => row.textContent);
         expect(rows[0]).toMatch(/Ada Obi.*Superadmin.*Update member details.*Success/s);
         expect(rows[1]).toMatch(/Not logged in.*Log in.*Failed.*Invalid credentials/s);
@@ -88,6 +88,17 @@ describe('ActivityLogComponent', () => {
             from: new Date(2026, 11, 1).toISOString(),
             to: new Date(2026, 11, 1, 23, 59, 59, 999).toISOString(),
         });
+    }));
+
+    it('can show page views, and never hides the payment report exports that were asked for', fakeAsync(() => {
+        answer();
+        const page = fixture.componentInstance;
+        page.filters.patchValue({ type: page.activityTypes.findIndex(({ label }) => label === 'Payment report exports') });
+        tick(300);
+        expect(answer()).toEqual({ page: '1', limit: '20', method: 'GET', path: '/payments/export' });
+        page.filters.patchValue({ type: 0, onlyChanges: false });
+        tick(300);
+        expect(answer()).toEqual({ page: '1', limit: '20' });
     }));
 
     it('finds a person, filters by them and clears', fakeAsync(() => {
